@@ -13,14 +13,16 @@ from homeassistant.components.recorder.statistics import (
     get_last_statistics,
 )
 
-# HA replaced has_mean (bool) with mean_type (enum); breaks in 2026.11.
-# Prefer the new field, fall back to the old one on older cores.
+# HA replaced has_mean (bool) with mean_type (enum), and later also made
+# unit_class required. Only pass the fields the running core knows about.
 try:
-    from homeassistant.components.recorder.models import StatsMeanType
+    from homeassistant.components.recorder.models import StatisticMeanType
 
-    _MEAN_META: dict = {"mean_type": StatsMeanType.NONE}
-except ImportError:  # HA cores predating StatsMeanType
-    _MEAN_META = {"has_mean": False}
+    _STATS_META: dict = {"mean_type": StatisticMeanType.NONE}
+except ImportError:  # HA cores predating StatisticMeanType
+    _STATS_META = {"has_mean": False}
+if "unit_class" in StatisticMetaData.__annotations__:
+    _STATS_META["unit_class"] = "volume"
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -97,7 +99,7 @@ class PlanoReadsCoordinator(DataUpdateCoordinator[PlanoData]):
             source=DOMAIN,
             statistic_id=self.statistic_id,
             unit_of_measurement=UNIT_GALLONS,
-            **_MEAN_META,
+            **_STATS_META,
         )
 
         prev_sum, prev_ts = await self._last_sum()
